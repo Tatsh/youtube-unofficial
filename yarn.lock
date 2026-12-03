@@ -1960,12 +1960,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prettier-plugin-sort-json@npm:^4.2.0":
-  version: 4.2.0
-  resolution: "prettier-plugin-sort-json@npm:4.2.0"
+"prettier-plugin-sort-json@npm:^4.3.0":
+  version: 4.3.0
+  resolution: "prettier-plugin-sort-json@npm:4.3.0"
   peerDependencies:
     prettier: ^3.0.0
-  checksum: 10c0/e1eea20998bd32da682d226c0eeb39f8a33548299f7092aa89c28caf1c171524a408d6b06773ef953b688f48577edaa3bfd7965e4b39a7e64c78dd9796216be3
+  checksum: 10c0/6251f95463794a696bbede61d55d237032ef9f42e3e9839b79938d5a8bee137c73794890c05a157138a8dff7576d9bcd285b9b6ec579980e25e766793df402fb
   languageName: node
   linkType: hard
 
@@ -2293,7 +2293,7 @@ __metadata:
     markdownlint-cli2: "npm:^0.24.2"
     prettier: "npm:^3.10.1"
     prettier-plugin-ini: "npm:^1.3.0"
-    prettier-plugin-sort-json: "npm:^4.2.0"
+    prettier-plugin-sort-json: "npm:^4.3.0"
     prettier-plugin-toml: "npm:^4.1.0"
     pyright: "npm:^1.1.414"
   languageName: unknown
