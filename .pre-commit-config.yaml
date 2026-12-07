@@ -46,7 +46,7 @@ repos:
           - '--frozen'
         id: 'uv-sync'
     repo: 'https://github.com/astral-sh/uv-pre-commit'
-    rev: '0.13.10'
+    rev: '0.13.13'
   - hooks:
       - args:
           - '--fix'
