@@ -28,6 +28,7 @@
   "editor.rulers": [100],
   "editor.tabSize": 2,
   "editor.wordWrapColumn": 100,
+  "esbonio.sphinx.pythonCommand": ["${venv:.venv}"],
   "files.associations": {
     "*.json.dist": "json"
   },
@@ -35,6 +36,7 @@
   "files.insertFinalNewline": true,
   "files.trimFinalNewlines": true,
   "files.trimTrailingWhitespace": true,
+  "mypy-type-checker.importStrategy": "fromEnvironment",
   "python.analysis.autoImportCompletions": true,
   "python.analysis.completeFunctionParens": true,
   "python.analysis.importFormat": "relative",
