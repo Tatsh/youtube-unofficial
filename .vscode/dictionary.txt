@@ -3,6 +3,8 @@ anyio
 appdir
 appimage
 appinfo
+archflags
+archs
 asyncio
 authuser
 autodoc
@@ -21,6 +23,7 @@ commitizen
 conftest
 coveragerc
 coverallsapp
+cpython
 ctoken
 ctypes
 dashcam
@@ -28,6 +31,7 @@ dataclasses
 datatable
 datatables
 debugpy
+delocate
 dialog
 docstrings
 doctree
@@ -40,6 +44,7 @@ esac
 esbenp
 esbonio
 excinfo
+extractall
 filevers
 flathub
 foxundermoon
@@ -47,6 +52,8 @@ functools
 genindex
 globaltoc
 handoff
+hashlib
+hexdigest
 hoverxref
 htmlcov
 innertube
@@ -62,11 +69,13 @@ kwargs
 lastexitcode
 launchable
 lextudio
+libcrypto
 libera
 libjsonnet
 librsvg
 libsonnet
 linters
+lipo
 manylinux
 mktemp
 modindex
@@ -112,6 +121,7 @@ ripgreprc
 rstcheck
 rsvg
 rsvi
+rustup
 sapisid
 sapisidhash
 sbclaude
@@ -122,11 +132,13 @@ setattr
 shellcheck
 shellformat
 shopt
+shutil
 signtool
 snapcore
 snapcraft
 soupsieve
 sphinxcontrib
+splitlines
 statusline
 syft
 tatsh
@@ -141,6 +153,9 @@ ubyte
 udvare
 undraft
 undrafted
+urllib
+urlopen
+urlretrieve
 vendored
 venv
 vers

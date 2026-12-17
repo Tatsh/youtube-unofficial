@@ -28,9 +28,15 @@ jobs:
         with:
           python-version: '3.13'
       - if: runner.os == 'macOS'
-        name: 'Link OpenSSL statically'
+        name: 'Prepare universal2 build'
         run: |
-          echo 'OPENSSL_STATIC=1' >> "$GITHUB_ENV"
+          python_path=$(python -c 'import sys; print(sys.executable)')
+          echo "${python_path}: $(lipo -archs "${python_path}")"
+          lipo "${python_path}" -verify_arch arm64 x86_64
+          uv venv --python "${python_path}"
+          echo 'UV_PYTHON_PREFERENCE=only-system' >> "$GITHUB_ENV"
+          python -m pip install delocate
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
         shell: 'bash'
       - if: runner.os == 'Windows'
         name: 'Shorten uv cache path'
@@ -42,10 +48,176 @@ jobs:
           uv sync
           uv pip install pyinstaller
         shell: 'bash'
+      - if: runner.os == 'macOS'
+        name: 'Merge native dependencies into universal2 wheels'
+        run: |
+          echo ".venv/bin/python: $(lipo -archs .venv/bin/python)"
+          lipo .venv/bin/python -verify_arch arm64 x86_64
+          python - <<'EOF'
+          from __future__ import annotations
+
+          from pathlib import Path
+          import hashlib
+          import importlib.metadata
+          import json
+          import os
+          import re
+          import shutil
+          import subprocess as sp
+          import sys
+          import tarfile
+          import tempfile
+          import urllib.request
+
+          from packaging import tags
+          from packaging.utils import parse_wheel_filename
+
+          PYTHON_VERSION = f'{sys.version_info.major}.{sys.version_info.minor}'
+          SITE_PACKAGES = Path(f'.venv/lib/python{PYTHON_VERSION}/site-packages')
+          WORK = Path(os.environ['RUNNER_TEMP']) / 'universal2'
+
+
+          def canonical(name: str) -> str:
+              return re.sub(r'[-_.]+', '-', name).lower()
+
+
+          def runtime_requirements() -> list[str]:
+              output = sp.run(('uv', 'export', '--frozen', '--no-dev', '--all-extras', '--no-emit-project',
+                               '--no-hashes', '--no-annotate', '--no-header', '--format',
+                               'requirements.txt'),
+                              capture_output=True,
+                              check=True,
+                              text=True).stdout
+              return [line.split(';')[0].strip() for line in output.splitlines() if '==' in line]
+
+
+          def is_thin(dist: importlib.metadata.Distribution) -> bool:
+              for file in dist.files or ():
+                  if file.suffix not in {'.so', '.dylib'}:
+                      continue
+                  archs = sp.run(('lipo', '-archs', str(file.locate())),
+                                 capture_output=True,
+                                 check=False,
+                                 text=True).stdout.split()
+                  if archs and not {'arm64', 'x86_64'} <= set(archs):
+                      return True
+              return False
+
+
+          def download(requirement: str, arch: str, dest: Path, abi: str | None = None) -> Path | None:
+              name, _, version = requirement.partition('==')
+              with urllib.request.urlopen(f'https://pypi.org/pypi/{name}/{version}/json') as response:
+                  files = json.load(response)['urls']
+              supported = tags.cpython_tags(python_version=sys.version_info[:2],
+                                            abis=[abi] if abi else None,
+                                            platforms=tags.mac_platforms((15, 0), arch))
+              rank = {tag: index for index, tag in enumerate(supported)}
+              candidates = [(min(rank[tag] for tag in file_tags if tag in rank), file)
+                            for file in files if file['filename'].endswith('.whl')
+                            if (file_tags := parse_wheel_filename(file['filename'])[3]) & rank.keys()]
+              if not candidates:
+                  return None
+              file = min(candidates, key=lambda candidate: candidate[0])[1]
+              dest.mkdir(parents=True, exist_ok=True)
+              wheel = dest / file['filename']
+              urllib.request.urlretrieve(file['url'], wheel)
+              if hashlib.sha256(wheel.read_bytes()).hexdigest() != file['digests']['sha256']:
+                  raise ValueError(f'Checksum mismatch for {wheel.name}.')
+              return wheel
+
+
+          def build_openssl(arch: str) -> Path:
+              prefix = WORK / f'openssl-{arch}'
+              if prefix.exists():
+                  return prefix
+              info = json.loads(
+                  sp.run(('brew', 'info', '--json=v2', 'openssl@3'), capture_output=True, check=True,
+                         text=True).stdout)
+              url = info['formulae'][0]['urls']['stable']['url']
+              archive = WORK / 'openssl.tar.gz'
+              if not archive.exists():
+                  sp.run(('curl', '-fsSL', '-o', str(archive), url), check=True)
+              extract_dir = WORK / f'openssl-src-{arch}'
+              with tarfile.open(archive) as tar:
+                  tar.extractall(extract_dir, filter='data')
+              source = next(extract_dir.glob('openssl-*/Configure')).parent
+              # no-module builds the legacy provider into libcrypto. As a loadable module it would be
+              # looked up at a path of the build machine, and cryptography would warn on every start.
+              sp.run(('./Configure', f'darwin64-{arch}-cc', 'no-module', 'no-shared', 'no-tests',
+                      f'--prefix={prefix}', '--libdir=lib'),
+                     check=True,
+                     cwd=source)
+              sp.run(('make', f'-j{os.cpu_count()}'), check=True, cwd=source)
+              sp.run(('make', 'install_sw'), check=True, cwd=source)
+              return prefix
+
+
+          def build(requirement: str, dest: Path, *, cross: bool) -> Path:
+              name = requirement.partition('==')[0]
+              arch = 'x86_64' if cross else 'arm64'
+              env = os.environ | {
+                  'ARCHFLAGS': f'-arch {arch}',
+                  'CARGO_BUILD_TARGET': f'{"x86_64" if cross else "aarch64"}-apple-darwin',
+                  'MACOSX_DEPLOYMENT_TARGET': '11.0',
+                  '_PYTHON_HOST_PLATFORM': f'macosx-11.0-{arch}',
+              }
+              if name == 'cryptography':
+                  # A dynamic OpenSSL would be a thin dylib in the bundle.
+                  env |= {'OPENSSL_DIR': str(build_openssl(arch)), 'OPENSSL_STATIC': '1'}
+              dest.mkdir(parents=True, exist_ok=True)
+              sp.run((sys.executable, '-m', 'pip', 'wheel', '--no-cache-dir', '--no-deps', '--no-binary',
+                      name, '--wheel-dir', str(dest), requirement),
+                     check=True,
+                     env=env)
+              return next(dest.glob('*.whl'))
+
+
+          def main() -> None:
+              fused_dir = WORK / 'fused'
+              fused_dir.mkdir(parents=True, exist_ok=True)
+              runtime = {canonical(requirement.partition('==')[0]) for requirement in runtime_requirements()}
+              for dist in importlib.metadata.distributions(path=[str(SITE_PACKAGES)]):
+                  if not is_thin(dist):
+                      continue
+                  name = canonical(dist.metadata['Name'])
+                  requirement = f'{name}=={dist.version}'
+                  with tempfile.TemporaryDirectory(dir=WORK) as tmp:
+                      arm64 = download(requirement, 'arm64', Path(tmp, 'arm64'))
+                      # Both halves must use the same ABI tag, or their extension modules have different
+                      # file names and the merged wheel has two thin modules.
+                      x86_64 = (download(requirement, 'x86_64', Path(tmp, 'x86_64'),
+                                         arm64.name.split('-')[-2]) if arm64 else None)
+                      if universal2 := next((wheel for wheel in (arm64, x86_64)
+                                             if wheel and 'universal2' in wheel.name), None):
+                          print(f'Using {universal2.name}.')
+                          shutil.copy2(universal2, fused_dir)
+                          continue
+                      if arm64 is None or x86_64 is None:
+                          if name not in runtime:
+                              print(f'Skipping {requirement}; it is not a runtime dependency.')
+                              continue
+                          # Building both halves from the same source gives matching module names.
+                          arm64 = build(requirement, Path(tmp, 'arm64-build'), cross=False)
+                          x86_64 = build(requirement, Path(tmp, 'x86_64-build'), cross=True)
+                      print(f'Merging {arm64.name} and {x86_64.name}.')
+                      sp.run(('delocate-merge', '--wheel-dir', str(fused_dir), str(arm64), str(x86_64)),
+                             check=True)
+              if fused := sorted(str(path) for path in fused_dir.glob('*.whl')):
+                  sp.run(('uv', 'pip', 'install', '--no-deps', '--reinstall', *fused), check=True)
+
+
+          if __name__ == '__main__':
+              main()
+          EOF
+        shell: 'bash'
       - name: 'Build with PyInstaller'
         env:
           MATRIX_OS: ${{ matrix.os }}
         run: |
+          target_arch_args=()
+          if [[ "${MATRIX_OS}" == macos* ]]; then
+              target_arch_args=(--target-arch universal2)
+          fi
           project_name=$(tomlq -r '.project.urls.repository|split("/")[-1]' pyproject.toml)
           vers="$(tomlq -r '.project.version|split(".")|map(tonumber)|@csv' pyproject.toml),0"
           version=$(tomlq -r .project.version pyproject.toml)
@@ -93,9 +265,10 @@ jobs:
                   cat version-info.txt
               fi
               echo "Building executable for '${script_name}'..."
-              uv run pyinstaller --log-level ERROR --onefile -n "${script_name}" --optimize 1 \
+              uv run --no-sync pyinstaller --log-level ERROR --onefile -n "${script_name}" --optimize 1 \
                 --hidden-import colorlog \
                 -y --version-file version-info.txt \
+                "${target_arch_args[@]}" \
                 temp_script.py
               if [[ "${ACTIONS_RUNNER_DEBUG}" == 'true' ]]; then
                   cat "${script_name}.spec"
@@ -132,7 +305,7 @@ jobs:
             Write-Host "Testing '$($file.FullName)'."
             & $file.FullName --help
           }
-      - if: (matrix.os == 'macos-15-intel' || matrix.os == 'macos-15') && env.APPLE_SIGNING_CERT != ''
+      - if: matrix.os == 'macos-15' && env.APPLE_SIGNING_CERT != ''
         name: 'Sign and notarise macOS binaries'
         env:
           APPLE_CERT_BASE64: ${{ secrets.APPLE_SIGNING_CERTIFICATE }}
@@ -175,7 +348,18 @@ jobs:
           rm -f "$cert_path" "$zip_path"
           security delete-keychain "$keychain"
         shell: 'bash'
-      - if: matrix.os == 'macos-15-intel' || matrix.os == 'macos-15'
+      - if: matrix.os == 'macos-15'
+        name: 'Verify universal2 binaries'
+        run: |
+          for file in dist/*; do
+            if [[ "${file}" == dist/index.*js ]]; then
+              continue
+            fi
+            echo "${file}: $(lipo -archs "${file}")"
+            lipo "${file}" -verify_arch arm64 x86_64
+          done
+        shell: 'bash'
+      - if: matrix.os == 'macos-15'
         name: 'Test binary'
         run: |
           dist_files=(dist/*)
@@ -213,7 +397,7 @@ jobs:
         with:
           subject-path: '${{ matrix.dist_path }}'
           sbom-path: 'sbom.spdx.json'
-      - if: (matrix.os == 'macos-15-intel' || matrix.os == 'macos-15') && github.ref_type == 'tag'
+      - if: matrix.os == 'macos-15' && github.ref_type == 'tag'
         name: 'Zip files'
         env:
           DIST_PATH: ${{ matrix.dist_path }}
@@ -261,12 +445,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - os: 'macos-15-intel'
-            dist_path: 'dist/*'
-            suffix: 'mac-x86_64'
           - os: 'macos-15'
             dist_path: 'dist/*'
-            suffix: 'mac-arm64'
+            suffix: 'mac-universal2'
           - os: 'windows-latest'
             dist_path: 'dist/*.exe'
             suffix: 'win-x86_64'
