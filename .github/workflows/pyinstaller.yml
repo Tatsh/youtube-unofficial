@@ -126,6 +126,21 @@ jobs:
               return wheel
 
 
+          def download_pure(requirement: str, dest: Path) -> Path | None:
+              name, _, version = requirement.partition('==')
+              with urllib.request.urlopen(f'https://pypi.org/pypi/{name}/{version}/json') as response:
+                  files = json.load(response)['urls']
+              file = next((file for file in files if file['filename'].endswith('-none-any.whl')), None)
+              if file is None:
+                  return None
+              dest.mkdir(parents=True, exist_ok=True)
+              wheel = dest / file['filename']
+              urllib.request.urlretrieve(file['url'], wheel)
+              if hashlib.sha256(wheel.read_bytes()).hexdigest() != file['digests']['sha256']:
+                  raise ValueError(f'Checksum mismatch for {wheel.name}.')
+              return wheel
+
+
           def build_openssl(arch: str) -> Path:
               prefix = WORK / f'openssl-{arch}'
               if prefix.exists():
@@ -191,6 +206,12 @@ jobs:
                                              if wheel and 'universal2' in wheel.name), None):
                           print(f'Using {universal2.name}.')
                           shutil.copy2(universal2, fused_dir)
+                          continue
+                      if (arm64 is None or x86_64 is None) and (pure := download_pure(
+                              requirement, Path(tmp, 'pure'))):
+                          # A pure-Python wheel runs on both architectures (mypy without its mypyc build).
+                          print(f'Using {pure.name}.')
+                          shutil.copy2(pure, fused_dir)
                           continue
                       if arm64 is None or x86_64 is None:
                           if name not in runtime:
