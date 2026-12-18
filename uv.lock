@@ -15,6 +15,9 @@ exclude-newer-span = "P1W"
 [options.exclude-newer-package]
 niquests-cache = false
 
+[manifest]
+constraints = [{ name = "roman", specifier = "<5.3" }]
+
 [[package]]
 name = "aiosqlite"
 version = "0.22.1"
@@ -2230,11 +2233,11 @@ wheels = [
 
 [[package]]
 name = "roman"
-version = "5.3.post0"
+version = "5.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f5/61/5a6f369cdb44eabcf8a8466aed9d82818a97277e49e4855fc0f62c73adfc/roman-5.3.post0.tar.gz", hash = "sha256:dee80f311641602b3562f0693f15a577ea387a24c724605025a9aba0bc1dc6f7", size = 8522, upload-time = "2026-12-10T07:24:11.318Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9c/7c/3901b35ed856329bf98e84da8e5e0b4d899ea0027eee222f1be42a24ff3f/roman-5.2.tar.gz", hash = "sha256:275fe9f46290f7d0ffaea1c33251b92b8e463ace23660508ceef522e7587cb6f", size = 8185, upload-time = "2025-11-11T08:03:57.025Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ed/fb/55f89a4246be20f1eff58166390e297d069f86d5226ee8eef8a98957ea2d/roman-5.3.post0-py3-none-any.whl", hash = "sha256:82c856b92527835bc90e5ed6f2f171484122b6dfc3a54f3c35c5eb71afec8eda", size = 7369, upload-time = "2026-12-10T07:24:10.353Z" },
+    { url = "https://files.pythonhosted.org/packages/10/14/ea3cdd7276fcd731a9003fe4abeb6b395a38110ddff6a6a509f4ee00f741/roman-5.2-py3-none-any.whl", hash = "sha256:89d3b47400388806d06ff77ea77c79ab080bc127820dea6bf34e1f1c1b8e676e", size = 6041, upload-time = "2025-11-11T08:03:56.051Z" },
 ]
 
 [[package]]
