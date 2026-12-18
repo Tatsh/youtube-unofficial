@@ -3,21 +3,22 @@
 - Follow all rules given by Ruff, with the following exceptions:
   - `any-type`: Allow use of the `typing.Any` type.
   - `assert`: `assert` statements are allowed in test code only.
-  - `error-suffix-on-exception-name`: Exception names may exist without the `Error` suffix.
-  - `incorrect-blank-line-before-class`: A blank line is not required after the class declaration.
+  - `exception-class-without-error-suffix`: Exception names may exist without the `Error` suffix.
+  - `incorrect-blank-line-before-class-docstring`: A blank line is not required after the class
+    declaration.
   - `missing-copyright-notice`: Never add copyright notices in files.
   - `missing-todo-author`: Do not add an author in `TODO` comments.
   - `missing-todo-colon`: Do not add a colon in `TODO` comments.
   - `missing-todo-link`: Do not add a link in `TODO` comments.
   - `missing-trailing-comma`: Disabled because it may conflict with a formatter. By default, do not
     add trailing commas.
-  - `multi-line-summary-first-line`: Summary lines are not required to be positioned on the first
-    physical line of the docstring directly after the `"""`.
+  - `multiline-docstring-summary-on-separate-line`: Summary lines are not required to be positioned
+    on the first physical line of the docstring directly after the `"""`.
   - `subprocess-without-shell-equals-true`: This rule is disabled because it conflicts with
     `subprocess-popen-with-shell-equals-true`, which is enabled.
   - `suspicious-subprocess-import`: Importing `subprocess` is allowed.
   - `undocumented-public-init`: Docstrings in `__init__` methods are not required.
-  - `unused-function-argument`, `unused-method-argument`, and `unused-static-method-argument`:
+  - `unused-function-parameter`, `unused-method-parameter`, and `unused-static-method-parameter`:
     Allow unused arguments in functions and methods, primarily in cases where a method is
     overridden or a function must be compatible with an interface.
 - Suppress a Ruff diagnostic with `# ruff: ignore[rule-name]`, never `# noqa`. Ruff flags the

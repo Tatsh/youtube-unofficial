@@ -24,6 +24,16 @@ updates:
       default-days: 7
     directory: '/'
     groups:
+      pre-commit:
+        patterns:
+          - '*'
+    package-ecosystem: 'pre-commit'
+    schedule:
+      interval: 'weekly'
+  - cooldown:
+      default-days: 7
+    directory: '/'
+    groups:
       development:
         dependency-type: 'development'
       production:

@@ -5,8 +5,8 @@ extend = "../pyproject.toml"
 [tool.ruff.lint]
 extend-ignore = [
   "assert",
-  "docstring-missing-returns",
-  "hardcoded-password-func-arg",
+  "missing-docstring-returns-section",
+  "hardcoded-password-argument",
   "hardcoded-password-string",
   "implicit-namespace-package",
   "import-outside-top-level",
@@ -19,8 +19,8 @@ extend-ignore = [
   "undocumented-public-module",
   "undocumented-public-nested-class",
   "undocumented-public-package",
-  "unused-function-argument",
-  "unused-method-argument",
+  "unused-function-parameter",
+  "unused-method-parameter",
   "unused-async"
 ]
 preview = true

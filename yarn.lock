@@ -1176,9 +1176,9 @@ __metadata:
   linkType: hard
 
 "fast-equals@npm:^6.4.2":
-  version: 6.4.3
-  resolution: "fast-equals@npm:6.4.3"
-  checksum: 10c0/31b329895a0f0d5c332680e655e5d11ae8ae85bf219d69a80b69ab4b996313a967f107e49c8779e45b1d8ece897d6755022fd82b77c5c887c4b9566c74d30c97
+  version: 6.4.4
+  resolution: "fast-equals@npm:6.4.4"
+  checksum: 10c0/355c72f9ef23202c076bb2e7174e61862bc8d74aba07501259378e4cc3c9f1a1bd9d02855daf43f325bda82d5d5b09ac438aefc998ad92af94909b566f75ac61
   languageName: node
   linkType: hard
 

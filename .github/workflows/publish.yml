@@ -54,7 +54,7 @@ jobs:
                 ;;
             esac
           }
-          for i in $(seq 1 30); do
+          for i in $(seq 1 90); do
             all_done=true
             for workflow in "${required_workflows[@]}"; do
               rc=0
@@ -72,7 +72,7 @@ jobs:
               echo 'All required workflows succeeded.'
               exit 0
             fi
-            echo "Waiting 60s for workflows to complete (attempt ${i}/30)..."
+            echo "Waiting 60s for workflows to complete (attempt ${i}/90)..."
             sleep 60
           done
           echo '::error::Timed out waiting for workflows.'
