@@ -1408,14 +1408,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"js-yaml@npm:5.5.0":
-  version: 5.5.0
-  resolution: "js-yaml@npm:5.5.0"
+"js-yaml@npm:5.5.1":
+  version: 5.5.1
+  resolution: "js-yaml@npm:5.5.1"
   dependencies:
     argparse: "npm:^3.0.3"
   bin:
     js-yaml: bin/js-yaml.mjs
-  checksum: 10c0/311619f44dd788657e9b81d4b5c60ff367441f364045e3796bc604a41f25819852748fb173ae82f2553d53cb609d7fdb79e0a74148892cb2c085eebe91839b53
+  checksum: 10c0/bfbb271056717cbdea2a49a2be9ea3bb427cc92c75848bf7982d64c59982f9355c8dae4b40b32ef475c6ae6f35d7e5383719ac8075d39e48d99e97c2ebc72a84
   languageName: node
   linkType: hard
 
@@ -1478,12 +1478,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"markdownlint-cli2@npm:^0.24.2":
-  version: 0.24.2
-  resolution: "markdownlint-cli2@npm:0.24.2"
+"markdownlint-cli2@npm:^0.25.0":
+  version: 0.25.0
+  resolution: "markdownlint-cli2@npm:0.25.0"
   dependencies:
     globby: "npm:16.2.4"
-    js-yaml: "npm:5.5.0"
+    js-yaml: "npm:5.5.1"
     jsonc-parser: "npm:3.3.1"
     jsonpointer: "npm:5.0.1"
     markdown-it: "npm:15.0.3"
@@ -1493,7 +1493,7 @@ __metadata:
     smol-toml: "npm:1.9.1"
   bin:
     markdownlint-cli2: markdownlint-cli2-bin.mjs
-  checksum: 10c0/a73afe0103ac6bd84ca32b02e664f57f19df683b4e89f8d490609656c66a178c2f887994f1abe4bbc9aaf73b796b6146657b87d09d732524e861883caaf88126
+  checksum: 10c0/99050e6130089e73a18c235b8acb61f21a1a607d7a8812a46dda577354340e617598fff958288210480d2e5fa59e11c7167041f06a9134ab4c89b1156070f1ed
   languageName: node
   linkType: hard
 
@@ -2257,7 +2257,7 @@ __metadata:
   dependencies:
     "@prettier/plugin-xml": "npm:^3.4.2"
     cspell: "npm:^10.7.0"
-    markdownlint-cli2: "npm:^0.24.2"
+    markdownlint-cli2: "npm:^0.25.0"
     prettier: "npm:^3.10.3"
     prettier-plugin-ini: "npm:^1.3.0"
     prettier-plugin-sort-json: "npm:^4.3.0"
